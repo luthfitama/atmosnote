@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AtmosNote — Study Workspace & Cuaca</title>
+    <link rel="stylesheet" href="Gambaran tampilan.css">
+</head>
+<body>
+    <!-- Banner Notifikasi Tenggat To-Do -->
+    <div id="deadlineToastContainer" class="deadline-toast-container" aria-live="polite"></div>
+
+    <!-- Panel Arsip Slide-out ke Samping -->
+    <aside id="archiveDrawer" class="archive-drawer" aria-hidden="true">
+        <div class="archive-drawer-header">
+            <h3>Arsip Catatan</h3>
+            <div class="archive-drawer-actions">
+                <button type="button" id="newNoteBtn" class="btn-primary btn-sm">+ Baru</button>
+                <button type="button" id="closeArchiveBtn" class="btn-secondary btn-sm" title="Tutup arsip">✕</button>
+            </div>
+        </div>
+
+        <!-- Search, Filter Kategori, Filter Mata Kuliah, & Sortir -->
+        <div class="archive-controls">
+            <input type="search" id="archiveSearchInput" class="archive-input" placeholder="Cari judul, isi, kategori, atau matkul...">
+            <div class="archive-filter-row">
+                <select id="archiveCategoryFilter" class="archive-select" title="Filter kategori">
+                    <option value="ALL">Semua Kategori</option>
+                </select>
+                <select id="archiveCourseFilter" class="archive-select" title="Filter mata kuliah">
+                    <option value="ALL">Semua Mata Kuliah</option>
+                </select>
+            </div>
+            <div class="archive-sort-row">
+                <select id="archiveSortSelect" class="archive-select full-width-select" title="Urutkan catatan">
+                    <option value="updated_desc">Urutkan: Terakhir Diubah</option>
+                    <option value="created_desc">Urutkan: Terbaru Dibuat</option>
+                    <option value="created_asc">Urutkan: Terlama Dibuat</option>
+                    <option value="course_az">Urutkan: Mata Kuliah (A - Z)</option>
+                    <option value="az">Urutkan: Judul (A - Z)</option>
+                    <option value="za">Urutkan: Judul (Z - A)</option>
+                </select>
+            </div>
+
+            <!-- Bar Aksi Batch (Select, Download Multi-Format, Hapus Massal) -->
+            <div class="archive-batch-bar">
+                <label class="select-all-label">
+                    <input type="checkbox" id="selectAllNotesCheckbox">
+                    <span>Pilih Semua (<span id="selectedCountLabel">0</span>)</span>
+                </label>
+                <div class="batch-actions-group">
+                    <select id="exportFormatSelect" class="archive-select format-select" title="Pilih format unduhan">
+                        <option value="txt">.TXT</option>
+                        <option value="md">.MD</option>
+                        <option value="doc">.DOC (Word)</option>
+                        <option value="html">.HTML</option>
+                        <option value="json">.JSON</option>
+                    </select>
+                    <button type="button" id="batchDownloadBtn" class="btn-secondary btn-xs" title="Unduh catatan terpilih tanpa ZIP">⬇ Unduh</button>
+                    <button type="button" id="batchDeleteBtn" class="btn-danger btn-xs" title="Hapus catatan terpilih">🗑 Hapus</button>
+                </div>
+            </div>
+        </div>
+
+        <ul id="noteList" class="note-list"></ul>
+    </aside>
+    <div id="archiveBackdrop" class="archive-backdrop" hidden></div>
+
+    <div class="page-wrapper">
+        <div class="sketch-shell">
+            <!-- 1. BANNER ATAS -->
+            <div id="headerBanner" class="header-banner">
+                <div id="headerDefaultBg" class="header-default-bg">
+                    <span class="header-default-label">Atmosfer & Ruang Belajar</span>
+                </div>
+                <img id="headerCoverImg" class="header-cover-img" alt="Gambar header pengguna">
+                <div class="header-cover-controls">
+                    <label for="coverInput" class="btn-secondary btn-sm">Ganti Gambar</label>
+                    <input type="file" id="coverInput" accept="image/*" hidden>
+                    <button type="button" id="resetCoverBtn" class="btn-secondary btn-sm">Default</button>
+                </div>
+            </div>
+
+            <!-- 2. SAPAAN & JAM -->
+            <section class="greeting-banner">
+                <div class="greeting-main">
+                    <h1 id="greetingText">Selamat sore!</h1>
+                    <p id="greetingSubtext">Siap mencatat materi atau cek kondisi cuaca hari ini?</p>
+                </div>
+                <div class="greeting-side">
+                    <div id="liveClock" class="live-clock">00:00:00</div>
+                    <form id="nameForm" class="name-form">
+                        <input type="text" id="nameInput" class="name-input" placeholder="Ketik namamu..." maxlength="30">
+                        <button type="submit" class="btn-primary btn-sm">Simpan</button>
+                    </form>
+                </div>
+            </section>
+
+            <!-- 3. AREA 3 KOLOM -->
+            <div class="workspace-tri-grid">
+                <!-- KOLOM KIRI: Night/Day, Timer, Arsip, Play Lagu -->
+                <aside class="left-column">
+                    <div class="widget-card theme-card">
+                        <button type="button" id="themeToggleBtn" class="theme-btn full-width-btn" title="Ganti mode siang / malam">
+                            🌙 Night Mode
+                        </button>
+                        <div class="theme-swatches" role="group" aria-label="Pilih warna tema">
+                            <span class="theme-swatch-label">Warna tema</span>
+                            <button type="button" class="theme-swatch" data-color="biru" title="Tema Biru" aria-label="Tema Biru"></button>
+                            <button type="button" class="theme-swatch" data-color="hijau" title="Tema Hijau" aria-label="Tema Hijau"></button>
+                            <button type="button" class="theme-swatch" data-color="abu" title="Tema Abu-abu" aria-label="Tema Abu-abu"></button>
+                        </div>
+                    </div>
+
+                    <div class="widget-card timer-card">
+                        <div class="widget-header">
+                            <h3>Study Timer</h3>
+                        </div>
+                        <div class="timer-modes">
+                            <button type="button" class="mode-btn active" data-mode="focus" id="focusModeBtn">Fokus 25m</button>
+                            <button type="button" class="mode-btn" data-mode="break" id="breakModeBtn">Istirahat 5m</button>
+                        </div>
+                        <div class="timer-display" id="timerDisplay">25:00</div>
+                        <div class="timer-controls">
+                            <button type="button" id="startTimer" class="btn-primary">Mulai</button>
+                            <button type="button" id="pauseTimer" class="btn-secondary">Jeda</button>
+                            <button type="button" id="resetTimer" class="btn-secondary">Reset</button>
+                        </div>
+
+                        <form id="timerSettingsForm" class="timer-settings">
+                            <div class="timer-input-group">
+                                <label for="focusMinutesInput">Fokus (m)</label>
+                                <input type="number" id="focusMinutesInput" min="1" max="180" value="25" required>
+                            </div>
+                            <div class="timer-input-group">
+                                <label for="breakMinutesInput">Istirahat (m)</label>
+                                <input type="number" id="breakMinutesInput" min="1" max="60" value="5" required>
+                            </div>
+                            <button type="submit" class="btn-secondary timer-apply-btn">Atur</button>
+                        </form>
+                    </div>
+
+                    <div class="widget-card archive-trigger-card">
+                        <button type="button" id="openArchiveBtn" class="btn-secondary full-width-btn archive-trigger-btn">
+                            <span>📂 Arsip Catatan</span>
+                            <span id="archiveCountBadge" class="mini-badge">0</span>
+                        </button>
+                    </div>
+
+                    <div class="widget-card audio-card">
+                        <div class="widget-header">
+                            <h3>Play Lagu</h3>
+                        </div>
+                        <label for="audioFileInput" class="btn-secondary btn-sm full-width-btn audio-upload-label">
+                            Pilih File Audio
+                        </label>
+                        <input type="file" id="audioFileInput" accept="audio/*" hidden>
+                        <p id="audioTrackName" class="audio-track-name">Belum ada audio dipilih</p>
+
+                        <div class="audio-controls">
+                            <button type="button" id="playAudioBtn" class="btn-primary btn-sm">▶ Play</button>
+                            <button type="button" id="stopAudioBtn" class="btn-secondary btn-sm">⏹ Stop</button>
+                            <button type="button" id="loopAudioBtn" class="btn-secondary btn-sm" aria-pressed="false">🔁 Loop: Off</button>
+                        </div>
+                        <audio id="audioPlayer"></audio>
+                    </div>
+                </aside>
+
+                <!-- KOLOM TENGAH: Editor Rich Text + To-Do List -->
+                <main class="center-column">
+                    <section class="editor-area">
+                        <div class="editor-toolbar">
+                            <div class="category-group">
+                                <select id="noteTag" title="Pilih kategori catatan"></select>
+                                <!-- Drop-down Subkategori Mata Kuliah (Muncul khusus Kuliah & Praktikum) -->
+                                <select id="noteCourseSelect" title="Pilih mata kuliah" hidden></select>
+                                <input type="text" id="newCategoryInput" class="category-input" placeholder="Kategori baru..." maxlength="25">
+                                <button type="button" id="addCategoryBtn" class="btn-secondary btn-sm">+ Kategori</button>
+                            </div>
+                            <div class="editor-actions">
+                                <button type="button" id="shareActiveNoteBtn" class="btn-secondary btn-sm" title="Salin tautan berbagi catatan">🔗 Bagikan</button>
+                                <label for="noteImageInput" class="btn-secondary btn-sm">+ Gambar</label>
+                                <input type="file" id="noteImageInput" accept="image/*" hidden>
+                                <span id="saveStatus" class="save-status">Tersimpan</span>
+                                <button type="button" id="deleteNoteBtn" class="btn-danger">Hapus</button>
+                            </div>
+                        </div>
+
+                        <!-- Toolbar Formatting Ala MS Word / Google Docs -->
+                        <div class="rich-format-toolbar" id="richFormatToolbar" role="toolbar" aria-label="Pemformatan teks">
+                            <select id="formatBlockSelect" class="format-dropdown" title="Gaya Paragraf">
+                                <option value="P">Normal</option>
+                                <option value="H1">Heading 1</option>
+                                <option value="H2">Heading 2</option>
+                                <option value="H3">Heading 3</option>
+                                <option value="BLOCKQUOTE">Kutipan</option>
+                            </select>
+
+                            <select id="fontFamilySelect" class="format-dropdown" title="Jenis Huruf">
+                                <option value="inherit">Default Sans</option>
+                                <option value="Georgia, serif">Serif (Georgia)</option>
+                                <option value="'Times New Roman', serif">Times New Roman</option>
+                                <option value="'Courier New', monospace">Monospace</option>
+                            </select>
+
+                            <select id="fontSizeSelect" class="format-dropdown" title="Ukuran Huruf">
+                                <option value="3">Normal (14pt)</option>
+                                <option value="2">Kecil</option>
+                                <option value="4">Sedang</option>
+                                <option value="5">Besar</option>
+                                <option value="6">Sangat Besar</option>
+                            </select>
+
+                            <span class="toolbar-divider"></span>
+
+                            <button type="button" class="fmt-btn" data-cmd="bold" title="Tebal (Ctrl+B)"><b>B</b></button>
+                            <button type="button" class="fmt-btn" data-cmd="italic" title="Miring (Ctrl+I)"><i>I</i></button>
+                            <button type="button" class="fmt-btn" data-cmd="underline" title="Garis Bawah (Ctrl+U)"><u>U</u></button>
+                            <button type="button" class="fmt-btn" data-cmd="strikeThrough" title="Coret"><s>S</s></button>
+
+                            <span class="toolbar-divider"></span>
+
+                            <label class="color-picker-btn" title="Warna Teks">
+                                <span>A</span>
+                                <input type="color" id="foreColorInput" value="#191919">
+                            </label>
+                            <label class="color-picker-btn" title="Warna Stabilo / Latar Teks">
+                                <span>🖍</span>
+                                <input type="color" id="hiliteColorInput" value="#fef08a">
+                            </label>
+
+                            <span class="toolbar-divider"></span>
+
+                            <button type="button" class="fmt-btn" data-cmd="justifyLeft" title="Rata Kiri">⬅</button>
+                            <button type="button" class="fmt-btn" data-cmd="justifyCenter" title="Rata Tengah">↔</button>
+                            <button type="button" class="fmt-btn" data-cmd="justifyRight" title="Rata Kanan">➡</button>
+                            <button type="button" class="fmt-btn" data-cmd="justifyFull" title="Rata Kiri-Kanan">☰</button>
+
+                            <span class="toolbar-divider"></span>
+
+                            <button type="button" class="fmt-btn" data-cmd="insertUnorderedList" title="Daftar Poin">• List</button>
+                            <button type="button" class="fmt-btn" data-cmd="insertOrderedList" title="Daftar Bernomor">1. List</button>
+                            <button type="button" class="fmt-btn" data-cmd="outdent" title="Kurangi Indentasi">⇤</button>
+                            <button type="button" class="fmt-btn" data-cmd="indent" title="Tambah Indentasi">⇥</button>
+                            <button type="button" class="fmt-btn" data-cmd="removeFormat" title="Hapus Semua Format">✕ Fmt</button>
+                        </div>
+
+                        <input type="text" id="noteTitle" class="note-title-input" placeholder="Judul catatan tanpa nama...">
+                        <div
+                            id="noteContent"
+                            class="note-content-editor"
+                            contenteditable="true"
+                            data-placeholder="Catat di sini... tulis ringkasan materi, daftar tugas, atau cerita hari ini."
+                        ></div>
+
+                        <div id="noteAttachments" class="note-attachments"></div>
+                    </section>
+
+                    <section class="widget-card todo-card">
+                        <div class="widget-header">
+                            <div>
+                                <h3>To-Do List Harian</h3>
+                                <small class="date-subtext">Pengingat otomatis aktif 30 menit sebelum tenggat</small>
+                            </div>
+                            <button type="button" id="enableNotifBtn" class="btn-mini" title="Aktifkan notifikasi browser">🔔 Izin Notif</button>
+                        </div>
+                        <form id="todoForm" class="todo-form">
+                            <input type="text" id="todoInput" class="todo-text-input" placeholder="Tambah tugas baru..." required>
+                            <input type="datetime-local" id="todoDeadlineInput" class="todo-deadline-input" title="Tenggat tanggal & waktu (opsional)">
+                            <button type="submit" class="btn-primary">+</button>
+                        </form>
+                        <ul id="todoList" class="todo-list"></ul>
+                    </section>
+                </main>
+
+                <!-- KOLOM KANAN: Cuaca Terkini & Info Terkini Real-Time -->
+                <aside class="right-column">
+                    <section class="widget-card weather-card">
+                        <div class="widget-header">
+                            <div>
+                                <h3>Cuaca Terkini</h3>
+                                <small id="weatherDate" class="date-subtext"></small>
+                            </div>
+                            <div class="weather-header-right">
+                                <select id="citySelect" class="city-select" title="Pilih daerah">
+                                    <option value="bandung" selected>Bandung</option>
+                                    <option value="jakarta">Jakarta</option>
+                                    <option value="yogyakarta">Yogyakarta</option>
+                                    <option value="surabaya">Surabaya</option>
+                                    <option value="denpasar">Denpasar</option>
+                                </select>
+                                <button type="button" id="refreshWeatherBtn" class="btn-mini" title="Perbarui cuaca">↻</button>
+                            </div>
+                        </div>
+
+                        <div class="weather-main">
+                            <div class="temp-big" id="weatherTemp">24°C</div>
+                            <div class="weather-desc">
+                                <strong id="weatherCondition">Berawan Sebagian</strong>
+                                <p id="weatherTip">Nyaman untuk belajar; siapkan payung jika keluar sore hari.</p>
+                            </div>
+                        </div>
+
+                        <div class="weather-metrics">
+                            <div>
+                                <span>Kelembapan</span>
+                                <strong id="weatherHumidity">78%</strong>
+                            </div>
+                            <div>
+                                <span>Angin</span>
+                                <strong id="weatherWind">11 km/j</strong>
+                            </div>
+                            <div>
+                                <span>Suhu Maks/Min</span>
+                                <strong id="weatherRange">28° / 20°</strong>
+                            </div>
+                        </div>
+
+                        <div class="weather-footer">
+                            <a href="https://www.bmkg.go.id/" target="_blank" rel="noopener noreferrer" class="official-link">
+                                Cek Info Resmi BMKG ↗
+                            </a>
+                        </div>
+                    </section>
+
+                    <section class="widget-card news-card">
+                        <div class="widget-header">
+                            <div>
+                                <h3>Info & Pantauan Real-Time</h3>
+                                <small class="date-subtext">Portal pembaruan langsung & catatan info</small>
+                            </div>
+                            <div class="news-header-btns">
+                                <button type="button" id="refreshLiveNewsBtn" class="btn-mini" title="Segarkan info real-time">↻</button>
+                                <button type="button" id="addNewsBtn" class="btn-mini">+ Info</button>
+                            </div>
+                        </div>
+
+                        <!-- Portal Situs Real-Time -->
+                        <div class="realtime-portals">
+                            <a href="https://www.bmkg.go.id/cuaca/prakiraan-cuaca" target="_blank" rel="noopener noreferrer" class="portal-chip">
+                                <span class="live-dot"></span> BMKG Cuaca
+                            </a>
+                            <a href="https://inatews.bmkg.go.id/" target="_blank" rel="noopener noreferrer" class="portal-chip">
+                                <span class="live-dot"></span> InaTEWS Gempa
+                            </a>
+                            <a href="https://satelit.bmkg.go.id/" target="_blank" rel="noopener noreferrer" class="portal-chip">
+                                <span class="live-dot"></span> Satelit Himawari-9
+                            </a>
+                            <a href="https://www.windy.com/" target="_blank" rel="noopener noreferrer" class="portal-chip">
+                                <span class="live-dot"></span> Windy Radar
+                            </a>
+                            <a href="https://zoom.earth/" target="_blank" rel="noopener noreferrer" class="portal-chip">
+                                <span class="live-dot"></span> Zoom Earth
+                            </a>
+                            <a href="https://www.antaranews.com/terkini" target="_blank" rel="noopener noreferrer" class="portal-chip">
+                                <span class="live-dot"></span> Antara Terkini
+                            </a>
+                        </div>
+
+                        <!-- Feed Live BMKG + Info Kustom -->
+                        <div id="liveBmkgBox" class="live-bmkg-box">Memuat data gempa terkini BMKG...</div>
+                        <div id="newsFeed" class="news-feed"></div>
+                    </section>
+                </aside>
+            </div>
+
+            <!-- 4. FOOTER LENGKAP & INFORMATIF -->
+            <footer class="workspace-footer">
+                <div class="footer-grid">
+                    <div class="footer-col">
+                        <h4>AtmosNote Workspace</h4>
+                        <p>Ruang kerja terpadu untuk mencatat materi kuliah, manajemen fokus belajar, daftar tugas bertenggat, dan pemantauan kondisi atmosfer real-time.</p>
+                    </div>
+                    <div class="footer-col">
+                        <h4>Tautan Rujukan</h4>
+                        <ul class="footer-links">
+                            <li><a href="https://www.bmkg.go.id/" target="_blank" rel="noopener noreferrer">Portal Resmi BMKG</a></li>
+                            <li><a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">Open-Meteo Weather API</a></li>
+                            <li><a href="https://earth.nullschool.net/" target="_blank" rel="noopener noreferrer">Earth Nullschool Wind Map</a></li>
+                        </ul>
+                    </div>
+                    <div class="footer-col">
+                        <h4>Status Sistem</h4>
+                        <p id="footerStorageInfo">Penyimpanan Lokal: Aktif (Otomatis Tersimpan)</p>
+                        <p class="footer-tip">Tips: Gunakan <b>Ctrl+B</b>, <b>Ctrl+I</b>, <b>Ctrl+U</b> pada editor untuk memformat teks dengan cepat.</p>
+                    </div>
+                </div>
+                <div class="footer-bottom">
+                    <span>© 2026 Kelompok 9 — Sistem Informasi Meteorologi</span>
+                    <span>Dibangun untuk produktivitas akademik & analisis cuaca</span>
+                </div>
+            </footer>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>
